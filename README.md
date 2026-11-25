@@ -105,6 +105,7 @@ For FIDO2 end to end, python-fido2 can drive the socket backend with a small `Ct
 | `src/hal.cpp` | flash, EEPROM, chip ID, clock, analog and touch inputs, LED, `FTFL_FSEC` |
 | `src/usb_sim.cpp` | `OnlyKey-Firmware/usb_dev.c`: packet buffers, plus the HID GET/SET_REPORT logic ported from `usb_isr()`. `usb_rawhid.c`, `usb_keyboard.c`, `usb_desc.c` and `keylayouts.c` from the firmware are compiled unchanged |
 | `src/backend_*.cpp` | the transports |
+| `src/softtimer_idle.cpp` | sleeping between SoftTimer passes instead of busy-looping |
 | `src/console.cpp`, `src/main.cpp` | buttons and LED; startup, signals, and CPU reset (re-executes the binary) |
 | `sketch/OnlyKey.cpp` | compiles `OnlyKey.ino` like the Arduino IDE (prototypes from `scripts/gen-prototypes.py`) |
 
@@ -113,6 +114,7 @@ Firmware changes, all inert on the device:
 - `libraries/onlykey/okcore.h`: with `ONLYKEY_SIM`, the flash address constants add the simulator's flash base (Linux doesn't map memory at 0x0–0x3FFFF), and `CPU_RESTART()` calls the simulator.
 - `libraries/onlykey/okcore.cpp`: with `ONLYKEY_SIM`, `touch_sense_loop()` takes presses from the console (next to the DEBUG press queue).
 - `libraries/onlykey/okcrypto.h`, `okcrypto.cpp`, `okcore.cpp`: `rsa_decrypt()` took an `unsigned int *olen` and passed it to mbedtls, which writes a `size_t`. That is the same size on the device, but on 64-bit hosts it overwrote the stack. `rsa_decrypt()` now takes a `size_t *olen`, and both callers (the RSA decrypt operation and the backup restore) use `size_t` variables.
+- `libraries/SoftTimer/SoftTimer.cpp`: with `ONLYKEY_SIM`, `SoftTimer::run()` calls `sim_softtimer_idle()` after each pass over the task list. It sleeps until the next task is due (`src/softtimer_idle.cpp`). On the Teensy, `run()` busy-loops, which on a PC would keep a core at 100%.
 - `OnlyKey-Firmware/OnlyKey/OnlyKey.ino`: the `fw_hash()` loop bound is written as `fwstartadr + 0x30000` (= 0x36060 on the device).
 
 ## Differences from the hardware

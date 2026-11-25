@@ -182,11 +182,7 @@ int main(int argc, char **argv) {
             sim_config.state_dir);
 
     setup();
-    for (;;) {
-        loop();
-        /* SoftTimer's loop() polls its task list; the shortest task period
-         * is 50 ms, so a short sleep between passes costs nothing. */
-        struct timespec t = {0, 1000 * 1000};
-        nanosleep(&t, NULL);
-    }
+    /* SoftTimer's loop() never returns; it sleeps between passes through
+     * sim_softtimer_idle() (src/softtimer_idle.cpp). */
+    for (;;) loop();
 }
