@@ -1,0 +1,81 @@
+# OnlyKey simulator: builds the OnlyKey firmware as a Linux program.
+#
+#   make            build build/onlykey-sim
+#   make clean
+#
+# Libraries are compiled the way the Arduino IDE compiles legacy-layout
+# libraries: the .c/.cpp files in the library folder and in its utility/
+# folder (not recursively).
+
+ROOT := ..
+FW := $(ROOT)/OnlyKey-Firmware
+LIB := $(ROOT)/libraries
+BUILD := build
+
+# Libraries replaced by the simulator (hardware drivers) or not used by the firmware.
+SKIP_LIBS := Adafruit_NeoPixel WS2812Serial flashkinetis InternalTemperature T3Mac justhashtweetnacl randombytes
+LIBS := $(filter-out $(SKIP_LIBS),$(notdir $(patsubst %/,%,$(wildcard $(LIB)/*/))))
+
+# tinycbor's stdio pretty-printer and JSON converter are not part of the firmware.
+SKIP_SRCS := $(LIB)/tinycbor/cborpretty_stdio.c $(LIB)/tinycbor/cbortojson.c $(LIB)/tinycbor/open_memstream.c
+
+LIB_SRCS := $(filter-out $(SKIP_SRCS),$(foreach l,$(LIBS),$(wildcard $(LIB)/$(l)/*.c $(LIB)/$(l)/*.cpp $(LIB)/$(l)/utility/*.c $(LIB)/$(l)/utility/*.cpp)))
+FW_SRCS := $(FW)/usb_desc.c $(FW)/usb_rawhid.c $(FW)/usb_keyboard.c $(FW)/keylayouts.c
+SIM_SRCS := $(wildcard src/*.cpp)
+SKETCH := $(FW)/OnlyKey/OnlyKey.ino
+
+SRCS := $(SIM_SRCS) $(FW_SRCS) $(LIB_SRCS)
+OBJS := $(patsubst %,$(BUILD)/obj/%.o,$(subst ../,,$(SRCS))) $(BUILD)/obj/sketch.o
+
+# include/ first: it shadows the Teensy core and the hardware libraries.
+INCLUDES := -Iinclude -I$(FW) $(foreach l,$(LIBS),-I$(LIB)/$(l)) -I$(LIB)/onlykey/utility
+
+DEFS := -DONLYKEY_SIM -DUSB_RAWHID -DLAYOUT_US_ENGLISH -DF_CPU=96000000 -DARDUINO=10819 -DTEENSYDUINO=159
+WARN := -w
+OPT ?= -O2 -g
+CFLAGS := $(OPT) $(WARN) $(DEFS) $(INCLUDES) -fno-strict-aliasing -fwrapv -pthread -MMD -MP
+CXXFLAGS := $(CFLAGS) -std=gnu++17 -fpermissive -fno-exceptions -fno-rtti
+# The libraries rely on C89-era implicit conversions; GCC 14 makes those errors by default.
+CONLY := -std=gnu11 -fpermissive
+LDFLAGS := -pthread
+
+# V=1 shows the compiler command lines.
+ifeq ($(V),1)
+Q :=
+else
+Q := @
+endif
+
+$(BUILD)/onlykey-sim: $(OBJS)
+	@echo "  LINK    $@"
+	$(Q)$(CXX) $(LDFLAGS) -o $@ $^
+
+$(BUILD)/obj/%.c.o: $(ROOT)/%.c
+	@mkdir -p $(dir $@)
+	@echo "  CC      $<"
+	$(Q)$(CC) $(CONLY) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/obj/%.cpp.o: $(ROOT)/%.cpp
+	@mkdir -p $(dir $@)
+	@echo "  CXX     $<"
+	$(Q)$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BUILD)/obj/src/%.cpp.o: src/%.cpp
+	@mkdir -p $(dir $@)
+	@echo "  CXX     $<"
+	$(Q)$(CXX) $(CXXFLAGS) -Wall -Wno-unused-function -c $< -o $@
+
+$(BUILD)/sketch_prototypes.h: $(SKETCH) scripts/gen-prototypes.py
+	@mkdir -p $(dir $@)
+	$(Q)python3 scripts/gen-prototypes.py $< $@
+
+$(BUILD)/obj/sketch.o: sketch/OnlyKey.cpp $(SKETCH) $(BUILD)/sketch_prototypes.h
+	@mkdir -p $(dir $@)
+	@echo "  CXX     $(SKETCH)"
+	$(Q)$(CXX) $(CXXFLAGS) -I$(BUILD) -c $< -o $@
+
+clean:
+	rm -rf $(BUILD)
+
+.PHONY: clean
+-include $(OBJS:.o=.d)

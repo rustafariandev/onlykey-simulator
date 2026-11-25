@@ -1,0 +1,3 @@
+#ifndef SIM_AVR_EMULATION_H
+#define SIM_AVR_EMULATION_H
+#endif
