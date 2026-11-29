@@ -1,5 +1,5 @@
 #!/bin/bash
-# Remove the gadget made by gadget-setup.sh.   sudo sim/scripts/gadget-teardown.sh
+# Remove the gadget made by gadget-setup.sh.   sudo onlykey-simulator/scripts/gadget-teardown.sh
 set -uo pipefail
 if [ "$(id -u)" != 0 ]; then
     echo "run with sudo: sudo $0" >&2

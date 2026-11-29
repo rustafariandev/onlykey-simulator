@@ -1,6 +1,6 @@
 #!/bin/bash
 # Let the logged-in user run onlykey-sim's UHID backend, and use the
-# simulated device's hidraw nodes.   sudo sim/scripts/uhid-setup.sh
+# simulated device's hidraw nodes.   sudo onlykey-simulator/scripts/uhid-setup.sh
 #
 # Installs /etc/udev/rules.d/70-onlykey-sim.rules. (UHID devices have no USB
 # parent, so the usual OnlyKey udev rule, which matches USB attributes, does

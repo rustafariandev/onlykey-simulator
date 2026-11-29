@@ -1,6 +1,6 @@
 /* OnlyKey simulator: USB gadget transport (FunctionFS).
  *
- * sim/scripts/gadget-setup.sh creates a configfs gadget with the OnlyKey's
+ * onlykey-simulator/scripts/gadget-setup.sh creates a configfs gadget with the OnlyKey's
  * device descriptor values (1d50:60fc, "CRYPTOTRUST" / "ONLYKEY",
  * serial 1000000000) and one FunctionFS function, and mounts it. This
  * backend supplies the interface, HID and endpoint descriptors (taken from
@@ -332,7 +332,7 @@ static void *ep0_loop(void *) {
 
 static void write_udc(const char *value) {
     int fd = open(sim_config.udc_file, O_WRONLY | O_CLOEXEC);
-    if (fd < 0) sim_die("open %s: %s (run 'sudo sim/scripts/gadget-setup.sh' first)", sim_config.udc_file, strerror(errno));
+    if (fd < 0) sim_die("open %s: %s (run 'sudo onlykey-simulator/scripts/gadget-setup.sh' first)", sim_config.udc_file, strerror(errno));
     ssize_t r = write(fd, value, strlen(value));
     int e = errno;
     close(fd);
@@ -343,7 +343,7 @@ static void gadget_start(void) {
     char path[4096];
     snprintf(path, sizeof path, "%s/ep0", sim_config.ffs_dir);
     ep0 = open(path, O_RDWR | O_CLOEXEC);
-    if (ep0 < 0) sim_die("open %s: %s (run 'sudo sim/scripts/gadget-setup.sh' first)", path, strerror(errno));
+    if (ep0 < 0) sim_die("open %s: %s (run 'sudo onlykey-simulator/scripts/gadget-setup.sh' first)", path, strerror(errno));
     write_descriptors();
     running = 1;
     open_endpoints();

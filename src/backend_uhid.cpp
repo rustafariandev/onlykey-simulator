@@ -29,7 +29,7 @@ static void uhid_write(int fd, const struct uhid_event *ev) {
 static void create_device(int iface) {
     int fd = open("/dev/uhid", O_RDWR | O_CLOEXEC);
     if (fd < 0)
-        sim_die("open /dev/uhid: %s (run 'sudo sim/scripts/uhid-setup.sh' to give yourself access)", strerror(errno));
+        sim_die("open /dev/uhid: %s (run 'sudo onlykey-simulator/scripts/uhid-setup.sh' to give yourself access)", strerror(errno));
 
     size_t rd_len;
     const uint8_t *rd = sim_report_descriptor(iface, &rd_len);

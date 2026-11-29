@@ -10,7 +10,7 @@
  * simulator -> client:
  *   'I' iface report       IN report (interface 0 keyboard: 8 bytes, 1/2: 64)
  *   'F' iface data[8]      GET_REPORT answer
- * See sim/tools/okclient.py.
+ * See onlykey-simulator/tools/okclient.py.
  */
 #include <errno.h>
 #include <poll.h>

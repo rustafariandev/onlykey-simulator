@@ -1,7 +1,7 @@
 /* OnlyKey simulator: host replacement for the Teensy 3.x Arduino core.
  *
  * Only the parts of the core that the OnlyKey firmware and its libraries
- * use are provided. Hardware is emulated by sim/src/hal.cpp.
+ * use are provided. Hardware is emulated by onlykey-simulator/src/hal.cpp.
  */
 #ifndef SIM_ARDUINO_H
 #define SIM_ARDUINO_H

@@ -2,7 +2,7 @@
 # Create the USB gadget that onlykey-sim's gadget backend drives, on dummy_hcd
 # (a virtual USB controller pair: the gadget is plugged into this machine).
 #
-#   sudo sim/scripts/gadget-setup.sh [USER]
+#   sudo onlykey-simulator/scripts/gadget-setup.sh [USER]
 #
 # USER (default: the sudo caller) gets the FunctionFS endpoints and the
 # gadget's UDC attribute, so onlykey-sim then runs without root. The setup
@@ -59,5 +59,5 @@ if ! mountpoint -q "$FFS"; then
 fi
 chown "$OWNER_UID:$OWNER_GID" /run/onlykey-sim "$GADGET/UDC"
 
-echo "Gadget ready. As $OWNER, run:  sim/build/onlykey-sim"
+echo "Gadget ready. As $OWNER, run:  onlykey-simulator/build/onlykey-sim"
 echo "UDCs: $(ls /sys/class/udc | tr '\n' ' ')"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end smoke test of the simulated OnlyKey over the socket backend.
 
-    make -C sim && python3 sim/tests/smoke_test.py
+    make -C onlykey-simulator && python3 onlykey-simulator/tests/smoke_test.py
 
 Starts a fresh device and checks: first-use PIN setup with button presses,
 replug, unlock, slot password typed as keyboard reports, CTAPHID/CTAP2
@@ -149,7 +149,7 @@ def hmac_challenge(dev, c, chal):
 
 def main():
     if not os.path.exists(SIM):
-        sys.exit("build the simulator first: make -C sim")
+        sys.exit("build the simulator first: make -C onlykey-simulator")
     with tempfile.TemporaryDirectory(prefix="oksim-") as state:
         dev = Device(state, os.path.join(state, "s.sock"))
         try:

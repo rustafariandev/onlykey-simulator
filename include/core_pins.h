@@ -1,4 +1,4 @@
-/* OnlyKey simulator: pin, timing and analog functions (see sim/src/hal.cpp). */
+/* OnlyKey simulator: pin, timing and analog functions (see onlykey-simulator/src/hal.cpp). */
 #ifndef SIM_CORE_PINS_H
 #define SIM_CORE_PINS_H
 
