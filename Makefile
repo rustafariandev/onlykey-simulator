@@ -7,9 +7,13 @@
 # libraries: the .c/.cpp files in the library folder and in its utility/
 # folder (not recursively).
 
-ROOT := ..
-FW := $(ROOT)/OnlyKey-Firmware
-LIB := $(ROOT)/libraries
+# OnlyKey-Firmware and libraries are git submodules:
+#   git submodule update --init
+FW := OnlyKey-Firmware
+LIB := libraries
+ifneq ($(words $(wildcard $(FW)/OnlyKey/OnlyKey.ino $(LIB)/onlykey/okcore.h)),2)
+$(error $(FW) or $(LIB) is empty: run 'git submodule update --init')
+endif
 BUILD := build
 
 # Libraries replaced by the simulator (hardware drivers) or not used by the firmware.
@@ -25,7 +29,7 @@ SIM_SRCS := $(wildcard src/*.cpp)
 SKETCH := $(FW)/OnlyKey/OnlyKey.ino
 
 SRCS := $(SIM_SRCS) $(FW_SRCS) $(LIB_SRCS)
-OBJS := $(patsubst %,$(BUILD)/obj/%.o,$(subst ../,,$(SRCS))) $(BUILD)/obj/sketch.o
+OBJS := $(patsubst %,$(BUILD)/obj/%.o,$(SRCS)) $(BUILD)/obj/sketch.o
 
 # include/ first: it shadows the Teensy core and the hardware libraries.
 INCLUDES := -Iinclude -I$(FW) $(foreach l,$(LIBS),-I$(LIB)/$(l)) -I$(LIB)/onlykey/utility
@@ -50,12 +54,12 @@ $(BUILD)/onlykey-sim: $(OBJS)
 	@echo "  LINK    $@"
 	$(Q)$(CXX) $(LDFLAGS) -o $@ $^
 
-$(BUILD)/obj/%.c.o: $(ROOT)/%.c
+$(BUILD)/obj/%.c.o: %.c
 	@mkdir -p $(dir $@)
 	@echo "  CC      $<"
 	$(Q)$(CC) $(CONLY) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/obj/%.cpp.o: $(ROOT)/%.cpp
+$(BUILD)/obj/%.cpp.o: %.cpp
 	@mkdir -p $(dir $@)
 	@echo "  CXX     $<"
 	$(Q)$(CXX) $(CXXFLAGS) -c $< -o $@

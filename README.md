@@ -1,6 +1,6 @@
 # onlykey-sim: OnlyKey firmware as a virtual USB device
 
-This folder builds the unmodified OnlyKey firmware (`OnlyKey-Firmware/` and `libraries/`) as a Linux program. A small hardware layer replaces the Teensy 3.2 parts. The result shows up on this machine as an OnlyKey (`1d50:60fc`, "CRYPTOTRUST ONLYKEY") with three interfaces, like the real device:
+This builds the OnlyKey firmware (`OnlyKey-Firmware/` and `libraries/`, both git submodules) as a Linux program. A small hardware layer replaces the Teensy 3.2 parts. The result shows up on this machine as an OnlyKey (`1d50:60fc`, "CRYPTOTRUST ONLYKEY") with three interfaces, like the real device:
 
 | Interface | What | Used by |
 |---|---|---|
@@ -13,8 +13,12 @@ The touch buttons are a console you type into, and LED changes are printed there
 ## Build
 
 ```sh
-make -C onlykey-simulator  # -> onlykey-simulator/build/onlykey-sim
+git clone --recurse-submodules https://github.com/rustafariandev/onlykey-simulator.git
+cd onlykey-simulator
+make  # -> build/onlykey-sim
 ```
+
+In an existing clone, run `git submodule update --init` first. The submodules track the `feat/onlykey-sim` branches of [rustafariandev/OnlyKey-Firmware](https://github.com/rustafariandev/OnlyKey-Firmware) and [rustafariandev/libraries](https://github.com/rustafariandev/libraries), which carry the small `ONLYKEY_SIM` changes listed under "How it works" below; `git submodule update --remote` moves them to the latest commit of those branches.
 
 This needs gcc/g++, make and python3. The Teensy core isn't needed.
 
@@ -25,33 +29,33 @@ This needs gcc/g++, make and python3. The Teensy core isn't needed.
 This is a real USB device on the virtual `dummy_hcd` controller. `lsusb` lists it, and the kernel's usbhid driver binds to it with real interface numbers, so every OnlyKey tool sees it as hardware. Your existing `/etc/udev/rules.d/49-onlykey.rules` applies to it too.
 
 ```sh
-sudo onlykey-simulator/scripts/gadget-setup.sh  # once per boot: loads dummy_hcd, creates the gadget
-onlykey-simulator/build/onlykey-sim             # as your normal user
+sudo scripts/gadget-setup.sh  # once per boot: loads dummy_hcd, creates the gadget
+build/onlykey-sim             # as your normal user
 ```
 
 `gadget-setup.sh` creates the configfs gadget `onlykey-sim` with the OnlyKey's device descriptor and a FunctionFS function mounted at `/run/onlykey-sim/ffs`. Both are owned by you, so the simulator itself runs without root. The simulator writes its interface, HID and endpoint descriptors (taken from the firmware's `usb_desc.c`), binds the gadget, and answers the HID class requests: report descriptors, and the GET/SET_REPORT feature reports that YubiKey tools use.
 
-When the firmware resets (lock, PIN timeout, factory reset), the gadget unbinds and binds again, just like unplugging and replugging. `sudo onlykey-simulator/scripts/gadget-teardown.sh` removes the gadget.
+When the firmware resets (lock, PIN timeout, factory reset), the gadget unbinds and binds again, just like unplugging and replugging. `sudo scripts/gadget-teardown.sh` removes the gadget.
 
 ### UHID
 
 UHID creates the three HID devices directly with `/dev/uhid`, with no USB device behind them:
 
 ```sh
-sudo onlykey-simulator/scripts/uhid-setup.sh  # once: udev rule for /dev/uhid and the new hidraw nodes
-onlykey-simulator/build/onlykey-sim -b uhid
+sudo scripts/uhid-setup.sh  # once: udev rule for /dev/uhid and the new hidraw nodes
+build/onlykey-sim -b uhid
 ```
 
 There is no USB interface number. Tools that find the OnlyKey by usage page work. A tool that selects the interface by number won't find it; use the gadget backend for those.
 
 ### Socket (tests and scripting, no root)
 
-`-b socket` serves the same HID reports on a Unix socket (`$XDG_RUNTIME_DIR/onlykey-sim.sock`, or `--socket PATH`). `onlykey-simulator/tools/okclient.py` is a client library and CLI for it:
+`-b socket` serves the same HID reports on a Unix socket (`$XDG_RUNTIME_DIR/onlykey-sim.sock`, or `--socket PATH`). `tools/okclient.py` is a client library and CLI for it:
 
 ```sh
-onlykey-simulator/build/onlykey-sim -b socket &
-onlykey-simulator/tools/okclient.py connect    # -> UNINITIALIZEDv3.1.0-prodc
-onlykey-simulator/tools/okclient.py send 0xE5  # any raw HID command; prints the replies
+build/onlykey-sim -b socket &
+tools/okclient.py connect    # -> UNINITIALIZEDv3.1.0-prodc
+tools/okclient.py send 0xE5  # any raw HID command; prints the replies
 ```
 
 ## The console: buttons
@@ -90,7 +94,7 @@ This is a development and testing tool, not a hardware security key. The device'
 ## Tests
 
 ```sh
-python3 onlykey-simulator/tests/smoke_test.py
+python3 tests/smoke_test.py
 ```
 
 This starts a fresh device on the socket backend. It sets the PIN with button presses, replugs, unlocks, has a slot password typed, checks CTAP2 getInfo, runs YubiKey-style HMAC-SHA1 challenge-response, and checks the reset path (button 3 hold). It needs no root and takes about a minute.

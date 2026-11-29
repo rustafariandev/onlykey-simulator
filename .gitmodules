@@ -1,0 +1,8 @@
+[submodule "OnlyKey-Firmware"]
+	path = OnlyKey-Firmware
+	url = https://github.com/rustafariandev/OnlyKey-Firmware.git
+	branch = feat/onlykey-sim
+[submodule "libraries"]
+	path = libraries
+	url = https://github.com/rustafariandev/libraries.git
+	branch = feat/onlykey-sim

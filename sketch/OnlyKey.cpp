@@ -2,4 +2,4 @@
  * (Arduino.h first; prototypes come from sketch_prototypes.h). */
 #include <Arduino.h>
 #include "sketch_prototypes.h"
-#include "../../OnlyKey-Firmware/OnlyKey/OnlyKey.ino"
+#include "../OnlyKey-Firmware/OnlyKey/OnlyKey.ino"
