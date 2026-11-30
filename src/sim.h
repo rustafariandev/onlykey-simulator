@@ -60,8 +60,13 @@ struct sim_backend {
     int (*pending)(int iface);
     void (*stop)(void);
 };
-extern const struct sim_backend sim_backend_uhid;
-extern const struct sim_backend sim_backend_gadget;
+extern const struct sim_backend sim_backend_uhid;   /* Linux only */
+extern const struct sim_backend sim_backend_gadget; /* Linux only */
+
+/* Path of the running simulator binary, to re-execute it. */
+const char *sim_self_exe(void);
+/* Fill buf with len random bytes; 0 if the system has none to give. */
+int sim_random(void *buf, size_t len);
 extern const struct sim_backend sim_backend_socket; /* tests */
 void sim_usb_start(const struct sim_backend *b);
 void sim_usb_stop(void);

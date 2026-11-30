@@ -1,6 +1,6 @@
 # onlykey-sim: OnlyKey firmware as a virtual USB device
 
-This builds the OnlyKey firmware (`OnlyKey-Firmware/` and `libraries/`, both git submodules) as a Linux program. A small hardware layer replaces the Teensy 3.2 parts. The result shows up on this machine as an OnlyKey (`1d50:60fc`, "CRYPTOTRUST ONLYKEY") with three interfaces, like the real device:
+This builds the OnlyKey firmware (`OnlyKey-Firmware/` and `libraries/`, both git submodules) as a Linux program (or a macOS one, with only the socket backend; see [macOS](#macos)). A small hardware layer replaces the Teensy 3.2 parts. The result shows up on this machine as an OnlyKey (`1d50:60fc`, "CRYPTOTRUST ONLYKEY") with three interfaces, like the real device:
 
 | Interface | What | Used by |
 |---|---|---|
@@ -57,6 +57,20 @@ build/onlykey-sim -b socket &
 tools/okclient.py connect    # -> UNINITIALIZEDv3.1.0-prodc
 tools/okclient.py send 0xE5  # any raw HID command; prints the replies
 ```
+
+It is a stream socket; each message is a 2-byte little-endian length followed by that many bytes: kind, interface, payload (see `src/backend_socket.cpp`).
+
+### macOS
+
+Only the socket backend exists on macOS (gadget and UHID are Linux kernel interfaces), and it is the default there. Build with Homebrew GCC, since the firmware needs GCC's `-fpermissive`:
+
+```sh
+brew install gcc
+make CC=gcc-14 CXX=g++-14
+build/onlykey-sim --socket /tmp/onlykey-sim.sock
+```
+
+The flash image is mapped at `0x200000000000` there, clear of the 4 GB that macOS reserves at the bottom of every 64-bit process and of the dyld shared region above it.
 
 ## The console: buttons
 

@@ -34,8 +34,12 @@ def default_socket():
 
 
 class SimClient:
+    """A connection to the socket backend: a Unix stream socket carrying
+    messages framed as a 2-byte little-endian length, then kind, interface
+    and payload (see src/backend_socket.cpp)."""
+
     def __init__(self, path=None, timeout=5.0):
-        self.s = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        self.s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         deadline = time.time() + timeout
         while True:
             try:
@@ -46,17 +50,31 @@ class SimClient:
                     raise
                 time.sleep(0.1)
         self.pending = []  # messages read while waiting for something else
+        self.buf = b""  # bytes received but not yet a whole message
+
+    def _send(self, msg):
+        self.s.sendall(struct.pack("<H", len(msg)) + msg)
+
+    def _next_message(self):
+        """A whole message from what has arrived, or None."""
+        if len(self.buf) < 2:
+            return None
+        (n,) = struct.unpack_from("<H", self.buf)
+        if len(self.buf) < 2 + n:
+            return None
+        m, self.buf = self.buf[2:2 + n], self.buf[2 + n:]
+        return m
 
     # -- raw transport
     def out_report(self, iface, report):
         report = bytes(report).ljust(64, b"\0")
-        self.s.send(b"O" + bytes([iface]) + report)
+        self._send(b"O" + bytes([iface]) + report)
 
     def set_feature(self, iface, data):
-        self.s.send(b"S" + bytes([iface]) + bytes(data).ljust(8, b"\0"))
+        self._send(b"S" + bytes([iface]) + bytes(data).ljust(8, b"\0"))
 
     def get_feature(self, iface, timeout=2.0):
-        self.s.send(b"G" + bytes([iface]))
+        self._send(b"G" + bytes([iface]))
         return self._wait(lambda k, i: k == "F" and i == iface, timeout)
 
     def read_report(self, iface, timeout=2.0):
@@ -70,16 +88,22 @@ class SimClient:
                 return d
         deadline = time.time() + timeout
         while True:
-            left = deadline - time.time()
-            if left <= 0:
-                return None
-            self.s.settimeout(left)
-            try:
-                m = self.s.recv(1024)
-            except socket.timeout:
-                return None
-            if not m:
-                raise ConnectionError("simulator closed the connection")
+            m = self._next_message()
+            if m is None:
+                left = deadline - time.time()
+                if left <= 0:
+                    return None
+                self.s.settimeout(left)
+                try:
+                    data = self.s.recv(4096)
+                except socket.timeout:
+                    return None
+                if not data:
+                    raise ConnectionError("simulator closed the connection")
+                self.buf += data
+                continue
+            if len(m) < 2:
+                continue
             k, i, d = chr(m[0]), m[1], m[2:]
             if match(k, i):
                 return d

@@ -55,7 +55,7 @@ extern "C" void sim_cpu_restart(void) {
     /* Unplugging and replugging takes a moment on a real device too; it
      * also lets the host notice the disconnect. */
     usleep(300000);
-    execv("/proc/self/exe", saved_argv);
+    execv(sim_self_exe(), saved_argv);
     sim_die("restart: exec failed: %s", strerror(errno));
 }
 
@@ -73,7 +73,8 @@ static void usage(FILE *f) {
     fprintf(f,
             "usage: onlykey-sim [options]\n"
             "  -b, --backend gadget|uhid|socket\n"
-            "                             transport (default gadget); socket is for tests\n"
+            "                             transport (default gadget; socket, for tests, is\n"
+            "                             the only one on macOS)\n"
             "      --socket PATH          socket backend path (default $XDG_RUNTIME_DIR/onlykey-sim.sock)\n"
             "  -s, --state DIR            device state: flash, EEPROM, chip ID\n"
             "                             (default ~/.local/state/onlykey-sim)\n"
@@ -110,7 +111,11 @@ int main(int argc, char **argv) {
     const char *home = getenv("HOME");
     snprintf(state_default, sizeof state_default, "%s/.local/state/onlykey-sim", home ? home : ".");
     sim_config.state_dir = state_default;
+#ifdef __linux__
     sim_config.backend = "gadget";
+#else
+    sim_config.backend = "socket";
+#endif
     sim_config.ffs_dir = "/run/onlykey-sim/ffs";
     const char *gadget_dir = "/sys/kernel/config/usb_gadget/onlykey-sim";
     const char *udc = NULL;
@@ -144,13 +149,16 @@ int main(int argc, char **argv) {
     }
 
     const struct sim_backend *backend;
-    if (!strcmp(sim_config.backend, "gadget")) {
+    if (0) {
+#ifdef __linux__
+    } else if (!strcmp(sim_config.backend, "gadget")) {
         backend = &sim_backend_gadget;
         snprintf(udc_file, sizeof udc_file, "%s/UDC", gadget_dir);
         sim_config.udc_file = udc_file;
         sim_config.udc_name = udc ? udc : default_udc();
     } else if (!strcmp(sim_config.backend, "uhid")) {
         backend = &sim_backend_uhid;
+#endif
     } else if (!strcmp(sim_config.backend, "socket")) {
         backend = &sim_backend_socket;
         if (!sim_config.socket_path) {
@@ -160,7 +168,11 @@ int main(int argc, char **argv) {
             sim_config.socket_path = sp;
         }
     } else {
+#ifdef __linux__
         fprintf(stderr, "unknown backend '%s' (use gadget, uhid or socket)\n", sim_config.backend);
+#else
+        fprintf(stderr, "unknown backend '%s' (only socket is available on this system)\n", sim_config.backend);
+#endif
         return 2;
     }
 

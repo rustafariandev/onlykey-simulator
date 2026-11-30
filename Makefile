@@ -1,4 +1,4 @@
-# OnlyKey simulator: builds the OnlyKey firmware as a Linux program.
+# OnlyKey simulator: builds the OnlyKey firmware as a Linux (or macOS) program.
 #
 #   make            build build/onlykey-sim
 #   make clean
@@ -26,13 +26,22 @@ SKIP_SRCS := $(LIB)/tinycbor/cborpretty_stdio.c $(LIB)/tinycbor/cbortojson.c $(L
 LIB_SRCS := $(filter-out $(SKIP_SRCS),$(foreach l,$(LIBS),$(wildcard $(LIB)/$(l)/*.c $(LIB)/$(l)/*.cpp $(LIB)/$(l)/utility/*.c $(LIB)/$(l)/utility/*.cpp)))
 FW_SRCS := $(FW)/usb_desc.c $(FW)/usb_rawhid.c $(FW)/usb_keyboard.c $(FW)/keylayouts.c
 SIM_SRCS := $(wildcard src/*.cpp)
+# macOS: only the socket backend (gadget and UHID are Linux kernel interfaces).
+# Build with GCC (e.g. make CC=gcc-14 CXX=g++-14 from Homebrew): the firmware
+# relies on GCC's -fpermissive.
+ifeq ($(shell uname -s),Darwin)
+SIM_SRCS := $(filter-out src/backend_gadget.cpp src/backend_uhid.cpp,$(SIM_SRCS))
+endif
 SKETCH := $(FW)/OnlyKey/OnlyKey.ino
 
 SRCS := $(SIM_SRCS) $(FW_SRCS) $(LIB_SRCS)
 OBJS := $(patsubst %,$(BUILD)/obj/%.o,$(SRCS)) $(BUILD)/obj/sketch.o
 
 # include/ first: it shadows the Teensy core and the hardware libraries.
-INCLUDES := -Iinclude -I$(FW) $(foreach l,$(LIBS),-I$(LIB)/$(l)) -I$(LIB)/onlykey/utility
+# include/quote holds Time.h, which the firmware includes as "Time.h": it is
+# searched only for #include "...", so that on a case-insensitive file system
+# (macOS) it does not stand in for the system's <time.h>.
+INCLUDES := -iquote include/quote -Iinclude -I$(FW) $(foreach l,$(LIBS),-I$(LIB)/$(l)) -I$(LIB)/onlykey/utility
 
 DEFS := -DONLYKEY_SIM -DUSB_RAWHID -DLAYOUT_US_ENGLISH -DF_CPU=96000000 -DARDUINO=10819 -DTEENSYDUINO=159
 WARN := -w

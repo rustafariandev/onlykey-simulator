@@ -8,7 +8,7 @@
  */
 #include <Arduino.h>
 #include <EEPROM.h>
-#include <Time.h>
+#include "Time.h"
 #include <T3MacLib.h>
 #include <flashkinetis.h>
 
@@ -20,6 +20,9 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 #include "sim.h"
 
@@ -51,7 +54,11 @@ static uint8_t *map_state_file(const char *dir, const char *name, size_t size, v
         if (ftruncate(fd, size) < 0) sim_die("truncate %s: %s", path, strerror(errno));
     }
     int flags = MAP_SHARED;
+#ifdef MAP_FIXED_NOREPLACE
     if (fixed_addr) flags |= MAP_FIXED_NOREPLACE;
+#endif
+    /* Elsewhere the address is a hint, which the kernel takes when the range
+     * is free; the check below catches the case where it is not. */
     void *p = mmap(fixed_addr, size, PROT_READ | PROT_WRITE, flags, fd, 0);
     if (p == MAP_FAILED) sim_die("mmap %s: %s", path, strerror(errno));
     if (fixed_addr && p != fixed_addr) sim_die("mmap %s: could not map at %p", path, fixed_addr);
@@ -69,7 +76,7 @@ void sim_hal_init(const char *state_dir) {
     if (created) {
         /* Fill the firmware region (0x6060 - 0x3A05F) with this binary's
          * contents, so the firmware integrity hash depends on the build. */
-        int fd = open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
+        int fd = open(sim_self_exe(), O_RDONLY | O_CLOEXEC);
         if (fd >= 0) {
             ssize_t n = read(fd, flash_mem + 0x6060, 0x3A060 - 0x6060);
             (void)n;
@@ -90,7 +97,7 @@ void sim_hal_init(const char *state_dir) {
     bool id_created;
     uint8_t *id = map_state_file(state_dir, "chipid.bin", 4096, NULL, &id_created);
     if (id_created) {
-        if (getrandom(id, 16, 0) != 16) sim_die("getrandom failed");
+        if (!sim_random(id, 16)) sim_die("no random bytes for the chip ID");
         msync(id, 4096, MS_SYNC);
     }
     memcpy(sim_uid, id, 16);
@@ -98,6 +105,31 @@ void sim_hal_init(const char *state_dir) {
 
     /* FTFL_FSEC is loaded from the flash configuration field at reset. */
     sim_fsec = flash_mem[0x40C];
+}
+
+const char *sim_self_exe(void) {
+#ifdef __APPLE__
+    static char path[4096];
+    if (!path[0]) {
+        uint32_t size = sizeof path;
+        if (_NSGetExecutablePath(path, &size) != 0) sim_die("executable path too long");
+    }
+    return path;
+#else
+    return "/proc/self/exe";
+#endif
+}
+
+int sim_random(void *buf, size_t len) {
+    /* getentropy: Linux (glibc 2.25+) and macOS; at most 256 bytes a call. */
+    uint8_t *p = (uint8_t *)buf;
+    while (len) {
+        size_t n = len < 256 ? len : 256;
+        if (getentropy(p, n) != 0) return 0;
+        p += n;
+        len -= n;
+    }
+    return 1;
 }
 
 void sim_hal_sync(void) {
@@ -109,7 +141,11 @@ void sim_hal_sync(void) {
  * The USB backend threads run the code that is an interrupt handler on the
  * device (HID GET/SET_REPORT). __disable_irq() keeps them out. */
 
+#ifdef PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP
 static pthread_mutex_t irq_lock = PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
+#else
+static pthread_mutex_t irq_lock = PTHREAD_RECURSIVE_MUTEX_INITIALIZER;
+#endif
 
 void __disable_irq(void) { pthread_mutex_lock(&irq_lock); }
 void __enable_irq(void) { pthread_mutex_unlock(&irq_lock); }
@@ -161,14 +197,14 @@ timeStatus_t timeStatus(void) { return time_is_set ? timeSet : timeNotSet; }
 
 static uint16_t noise16(void) {
     uint16_t v;
-    if (getrandom(&v, sizeof v, 0) != sizeof v) v = (uint16_t)rand();
+    if (!sim_random(&v, sizeof v)) v = (uint16_t)rand();
     return v;
 }
 
 long random_range(long lo, long hi) {
     if (hi <= lo) return lo;
     uint64_t v;
-    if (getrandom(&v, sizeof v, 0) != sizeof v) v = (uint64_t)rand();
+    if (!sim_random(&v, sizeof v)) v = (uint64_t)rand();
     return lo + (long)(v % (uint64_t)(hi - lo));
 }
 void randomSeed(unsigned long) {}
