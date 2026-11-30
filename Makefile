@@ -29,7 +29,8 @@ SIM_SRCS := $(wildcard src/*.cpp)
 # macOS: only the socket backend (gadget and UHID are Linux kernel interfaces).
 # Build with GCC (e.g. make CC=gcc-14 CXX=g++-14 from Homebrew): the firmware
 # relies on GCC's -fpermissive.
-ifeq ($(shell uname -s),Darwin)
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
 SIM_SRCS := $(filter-out src/backend_gadget.cpp src/backend_uhid.cpp,$(SIM_SRCS))
 endif
 SKETCH := $(FW)/OnlyKey/OnlyKey.ino
@@ -51,6 +52,18 @@ CXXFLAGS := $(CFLAGS) -std=gnu++17 -fpermissive -fno-exceptions -fno-rtti
 # The libraries rely on C89-era implicit conversions; GCC 14 makes those errors by default.
 CONLY := -std=gnu11 -fpermissive
 LDFLAGS := -pthread
+
+# Mach-O has no symbol aliases (GCC stops with an internal error on them).
+# usb_desc.c declares its USB string descriptors as weak aliases of the
+# defaults it defines, which nothing else overrides, so name the defaults
+# directly and drop the alias attribute. DARWIN_USB_DESC=1 tries this on Linux.
+ifneq ($(filter Darwin,$(UNAME_S))$(DARWIN_USB_DESC),)
+$(BUILD)/obj/$(FW)/usb_desc.c.o: CFLAGS += \
+	-Dusb_string_manufacturer_name=usb_string_manufacturer_name_default \
+	-Dusb_string_product_name=usb_string_product_name_default \
+	-Dusb_string_serial_number=usb_string_serial_number_default \
+	'-Dalias(x)=unused'
+endif
 
 # V=1 shows the compiler command lines.
 ifeq ($(V),1)
