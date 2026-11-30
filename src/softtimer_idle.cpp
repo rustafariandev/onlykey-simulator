@@ -9,6 +9,7 @@
 
 #include "Arduino.h"
 #include "Task.h"
+#include "sim.h"
 
 #define IDLE_MAX_US 10000 /* re-check at least every 10 ms */
 
@@ -22,6 +23,5 @@ void sim_softtimer_idle(Task *tasks) {
         if (due < wait) wait = due;
     }
     if (!wait) return;
-    struct timespec ts = {0, (long)wait * 1000L};
-    nanosleep(&ts, NULL);
+    sim_sleep_us(wait);
 }

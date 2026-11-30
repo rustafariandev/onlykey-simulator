@@ -70,6 +70,8 @@ make CC=gcc-14 CXX=g++-14
 build/onlykey-sim --socket /tmp/onlykey-sim.sock
 ```
 
+Short sleeps overshoot by milliseconds on macOS, which made the firmware several times slower than on Linux, so there the simulator sleeps to within 2 ms of each deadline and spins the rest, and asks for interactive-priority timers. It uses more CPU there as a result.
+
 The flash image is mapped at `0x200000000000` there, clear of the 4 GB that macOS reserves at the bottom of every 64-bit process and of the dyld shared region above it.
 
 The simulator logs `firmware ready` when the firmware's `setup()` returns. Until then (the startup rainbow, while it calibrates the touch pads) button presses do nothing, so scripts should wait for that line rather than for a fixed time.

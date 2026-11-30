@@ -109,6 +109,7 @@ static const char *default_udc(void) {
 
 int main(int argc, char **argv) {
     saved_argv = argv;
+    sim_precise_timers(); /* before any thread is created: they inherit it */
     static char state_default[4096], udc_file[4096];
     const char *home = getenv("HOME");
     snprintf(state_default, sizeof state_default, "%s/.local/state/onlykey-sim", home ? home : ".");

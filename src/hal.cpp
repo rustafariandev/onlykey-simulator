@@ -20,8 +20,10 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#include <sched.h>
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
+#include <pthread/qos.h>
 #endif
 
 #include "sim.h"
@@ -163,17 +165,42 @@ static uint64_t elapsed_us(void) {
 uint32_t millis(void) { return (uint32_t)(elapsed_us() / 1000); }
 uint32_t micros(void) { return (uint32_t)elapsed_us(); }
 
-void delay(uint32_t ms) {
-    struct timespec t = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000L};
-    while (nanosleep(&t, &t) < 0 && errno == EINTR) {
-    }
-}
-
-void delayMicroseconds(uint32_t us) {
+static void plain_sleep_us(uint64_t us) {
     struct timespec t = {(time_t)(us / 1000000), (long)(us % 1000000) * 1000L};
     while (nanosleep(&t, &t) < 0 && errno == EINTR) {
     }
 }
+
+/* make OPT="-O2 -g -DSIM_PRECISE_SLEEP=1" tries the
+ * macOS way of sleeping on Linux. */
+#if defined(__APPLE__) && !defined(SIM_PRECISE_SLEEP)
+#define SIM_PRECISE_SLEEP 1
+#endif
+
+void sim_sleep_us(uint64_t us) {
+#if SIM_PRECISE_SLEEP
+    /* A macOS runner wakes a short sleep milliseconds late, which made the
+     * firmware several times slower than on Linux (its start-up took 5-10 s
+     * instead of 1.5 s, and replies missed the host's timeouts). Sleep to
+     * within SPIN_US of the deadline, then spin. */
+    enum { SPIN_US = 2000 };
+    uint64_t deadline = elapsed_us() + us;
+    if (us > SPIN_US) plain_sleep_us(us - SPIN_US);
+    while (elapsed_us() < deadline) sched_yield();
+#else
+    plain_sleep_us(us);
+#endif
+}
+
+void sim_precise_timers(void) {
+#ifdef __APPLE__
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif
+}
+
+void delay(uint32_t ms) { sim_sleep_us((uint64_t)ms * 1000); }
+
+void delayMicroseconds(uint32_t us) { sim_sleep_us(us); }
 
 /* Firmware busy loops (waiting for a button, a USB packet...) call yield(),
  * but the sketch defines yield() as empty. The USB receive path sleeps a

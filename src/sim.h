@@ -63,6 +63,14 @@ struct sim_backend {
 extern const struct sim_backend sim_backend_uhid;   /* Linux only */
 extern const struct sim_backend sim_backend_gadget; /* Linux only */
 
+/* Sleep for us microseconds. On macOS, where short sleeps overshoot by
+ * milliseconds (timer coalescing), this sleeps to just short of the deadline
+ * and spins the rest, so the firmware keeps its timing. */
+void sim_sleep_us(uint64_t us);
+/* On macOS, ask for precise timers for the calling thread (and the threads
+ * it creates); nothing elsewhere. */
+void sim_precise_timers(void);
+
 /* Path of the running simulator binary, to re-execute it. */
 const char *sim_self_exe(void);
 /* Fill buf with len random bytes; 0 if the system has none to give. */

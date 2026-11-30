@@ -90,8 +90,7 @@ usb_packet_t *usb_rx(uint32_t endpoint) {
         /* usb_rawhid_recv() polls both endpoints, and the firmware calls it
          * in tight loops while it waits. Sleep a little so an idle device
          * doesn't spin a CPU core. */
-        struct timespec t = {0, 200 * 1000};
-        nanosleep(&t, NULL);
+        sim_sleep_us(200);
     }
     return p;
 }
