@@ -74,7 +74,7 @@ Short sleeps overshoot by milliseconds on macOS, which made the firmware several
 
 The flash image is mapped at `0x200000000000` there, clear of the 4 GB that macOS reserves at the bottom of every 64-bit process and of the dyld shared region above it.
 
-The simulator logs `firmware ready` when the firmware's `setup()` returns. Until then (the startup rainbow, while it calibrates the touch pads) button presses do nothing, so scripts should wait for that line rather than for a fixed time.
+The simulator logs `firmware ready` when the firmware's `setup()` returns. Until then (the startup rainbow, while it calibrates the touch pads) button presses do nothing, so scripts should wait for that line rather than for a fixed time. Likewise, after the PIN is accepted the firmware pushes `UNLOCKED`, fades the LED, answers requests for 200 ms and then drops whatever else has arrived; the simulator logs `unlocked: USB input wiped` at that point, and requests are safe after it.
 
 ## The console: buttons
 

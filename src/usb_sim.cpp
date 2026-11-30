@@ -112,14 +112,20 @@ void usb_tx(uint32_t endpoint, usb_packet_t *packet) {
 
 void usb_tx_isr(uint32_t endpoint, usb_packet_t *packet) { usb_tx(endpoint, packet); }
 
+/* The firmware calls this once, at the end of an unlock (after the LED
+ * fades and a 200 ms window for requests sent while it was locked): what
+ * arrives before it may be dropped, so tests wait for its log line. */
 void wipe_usb_buffer() {
+    size_t dropped = 0;
     pthread_mutex_lock(&rx_lock);
     for (auto &q : rx_queue) {
+        dropped += q.size();
         for (usb_packet_t *p : q) usb_free(p);
         q.clear();
     }
     memset(usb_rx_byte_count_data, 0, sizeof usb_rx_byte_count_data);
     pthread_mutex_unlock(&rx_lock);
+    sim_log("unlocked: USB input wiped (%zu reports dropped)", dropped);
 }
 
 void usb_init(void) { usb_init_serialnumber(); }
