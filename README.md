@@ -72,6 +72,8 @@ build/onlykey-sim --socket /tmp/onlykey-sim.sock
 
 The flash image is mapped at `0x200000000000` there, clear of the 4 GB that macOS reserves at the bottom of every 64-bit process and of the dyld shared region above it.
 
+The simulator logs `firmware ready` when the firmware's `setup()` returns. Until then (the startup rainbow, while it calibrates the touch pads) button presses do nothing, so scripts should wait for that line rather than for a fixed time.
+
 ## The console: buttons
 
 The button syntax is the same as the firmware's DEBUG serial commands:

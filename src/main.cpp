@@ -13,6 +13,8 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <core_pins.h>
+
 #include "sim.h"
 
 void setup(void);
@@ -194,6 +196,10 @@ int main(int argc, char **argv) {
             sim_config.state_dir);
 
     setup();
+    /* Until setup() returns (it calibrates the touch pads behind the startup
+     * rainbow, which takes longer where sleeps overshoot, as on macOS), the
+     * firmware does not act on button presses; tests wait for this line. */
+    sim_log("firmware ready (%lu ms after start)", (unsigned long)millis());
     /* SoftTimer's loop() never returns; it sleeps between passes through
      * sim_softtimer_idle() (src/softtimer_idle.cpp). */
     for (;;) loop();
