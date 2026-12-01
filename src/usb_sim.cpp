@@ -89,7 +89,10 @@ usb_packet_t *usb_rx(uint32_t endpoint) {
     if (!p && slot == 1) {
         /* usb_rawhid_recv() polls both endpoints, and the firmware calls it
          * in tight loops while it waits. Sleep a little so an idle device
-         * doesn't spin a CPU core. */
+         * doesn't spin a CPU core on Linux. On macOS sim_sleep_us() spins
+         * short sleeps instead (see hal.cpp), so an idle device does keep a
+         * core busy there: sleeping here overshot by milliseconds, which
+         * made the firmware several times slower. */
         sim_sleep_us(200);
     }
     return p;
