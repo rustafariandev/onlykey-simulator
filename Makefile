@@ -25,6 +25,9 @@ SKIP_SRCS := $(LIB)/tinycbor/cborpretty_stdio.c $(LIB)/tinycbor/cbortojson.c $(L
 
 LIB_SRCS := $(filter-out $(SKIP_SRCS),$(foreach l,$(LIBS),$(wildcard $(LIB)/$(l)/*.c $(LIB)/$(l)/*.cpp $(LIB)/$(l)/utility/*.c $(LIB)/$(l)/utility/*.cpp)))
 FW_SRCS := $(FW)/usb_desc.c $(FW)/usb_rawhid.c $(FW)/usb_keyboard.c $(FW)/keylayouts.c
+# The other source files in the sketch folder, which the Arduino IDE compiles
+# alongside the sketch (ok_fault.cpp).
+FW_SRCS += $(wildcard $(FW)/OnlyKey/*.c $(FW)/OnlyKey/*.cpp)
 SIM_SRCS := $(wildcard src/*.cpp)
 # macOS: only the socket backend (gadget and UHID are Linux kernel interfaces).
 # Build with GCC (e.g. make CC=gcc-14 CXX=g++-14 from Homebrew): the firmware

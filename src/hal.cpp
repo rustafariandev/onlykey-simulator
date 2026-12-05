@@ -37,7 +37,7 @@ uint32_t sim_uid[4];
 uint32_t sim_sdid = 0x9; /* PINID 9: BGA package */
 int sim_debug_serial = 0;
 
-SimSerial Serial;
+/* Serial is defined in the sketch (OnlyKey.ino). */
 
 static uint8_t *flash_mem; /* == SIM_FLASH_BASE */
 static uint8_t *eeprom_mem;

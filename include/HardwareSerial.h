@@ -20,5 +20,8 @@ public:
         return 1;
     }
 };
+/* The sketch defines Serial as a usb_seremu_class (release builds have no
+ * serial-emulation interface; see usb_seremu.h), as on the hardware. */
+typedef SimSerial usb_seremu_class;
 extern SimSerial Serial;
 #endif
